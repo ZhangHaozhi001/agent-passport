@@ -1,0 +1,31 @@
+1
+00:00:00,000 --> 00:00:25,000
+AI agents are starting to act on our behalf - reading data, calling tools, spending money. But before a resource owner grants access, there is no standard way to ask three simple questions. Who is this agent? Who vouches for what it can do? And did I actually delegate this to it?
+
+2
+00:00:25,000 --> 00:00:50,000
+The Agent Trust Passport bundles the three facts a gate needs. Identity: a T3N decentralised identifier the agent authenticated with. Attestations: capability claims issued by trusted third parties - revocable, and expirable. Delegation: a scoped grant from the resource owner - one resource, named functions only. And every step lands in an audit trail.
+
+3
+00:00:50,000 --> 00:01:15,000
+Watch it happen. An organisation registers its research agent. A trusted auditor attests: this agent can read data. The data owner delegates exactly one thing - read access to the customer-records vault. Three separate parties, three separate facts, one passport.
+
+4
+00:01:15,000 --> 00:01:35,000
+Now the agent knocks. Verify checks all three layers together, fail-closed, in a fixed order. Identity valid. Attestation trusted, not revoked, not expired. Delegation covers this resource and this function. All three green - access allowed, and the decision itself is written to the audit trail.
+
+5
+00:01:35,000 --> 00:02:00,000
+The owner changes their mind. One click revokes the delegation - and the very next check fails, with a precise reason code: delegation_revoked. No stale tokens, no grace period. Revoking any layer closes the gate immediately.
+
+6
+00:02:00,000 --> 00:02:20,000
+Same story from the other side: re-grant the delegation, revoke the attestation, and the gate closes again - attestation_revoked. Every denial carries exactly one of seven reason codes, checked revoked-before-expired, so an admin always knows which fact broke.
+
+7
+00:02:20,000 --> 00:02:40,000
+The service talks only to one backend interface. What you just saw is that logic running in the browser. The same gate logic was recorded live on the Terminal 3 testnet: allow, revoke, deny, with every verdict asserted. Only the backend swaps. The gate logic never changes.
+
+8
+00:02:40,000 --> 00:02:50,000
+Identity, attestation, delegation - checked together, revoked instantly, audited always. The Agent Trust Passport, on Terminal 3.

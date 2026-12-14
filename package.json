@@ -23,8 +23,10 @@
   "private": true,
   "scripts": {
     "demo": "tsx src/demo.ts",
-    "test": "tsx --test test/passport.test.ts test/t3n-adapter.test.ts",
-    "typecheck": "tsc --noEmit"
+    "test": "tsx --test test/passport.test.ts test/t3n-adapter.test.ts test/web-parity.test.ts",
+    "typecheck": "tsc --noEmit",
+    "e2e:memory": "tsx src/e2e.ts",
+    "e2e:live": "tsx src/live-run.ts"
   },
   "type": "module",
   "version": "0.1.0"

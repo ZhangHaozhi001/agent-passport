@@ -8,8 +8,9 @@
  * (src/t3n/mock.ts, test/t3n-adapter.test.ts). `createT3nSession()` is the
  * only piece that touches the network: it builds a real `T3nClient` +
  * `TenantClient` from a claimed API key and hands their real methods to
- * the backend. Until a key is claimed (https://www.terminal3.io/claim-page)
- * the service runs on InMemoryBackend; nothing here silently falls back.
+ * the backend. A key has been claimed and used (partial testnet
+ * operations on record; see README M2 status); nothing here silently
+ * falls back to InMemoryBackend.
  *
  * Operation mapping (SDK 5.31.0, verified against the installed types):
  *
@@ -49,6 +50,11 @@
  *                projected onto the passport AuditEvent shape.
  *
  * Known mapping constraints (documented, not hidden):
+ *  - Delegation resource = contract_id: the node only accepts canonical
+ *    contract names (`z:<tenant-tid>:<tail>` or `tee:<name>/contracts`,
+ *    or "*"); free-form strings are rejected (live-run-7.log). Function
+ *    names must be WIT-style kebab-case (`records-read`, not
+ *    `records.read`; live-run-8.log).
  *  - T3N keeps at most one row per (grantee, contract_id, function), and
  *    updateMemberDelegation unions into the doc: re-granting the same
  *    (grantee, resource) with FEWER functions does not narrow the live
@@ -476,6 +482,10 @@ export async function createT3nSession(config: T3nConfig): Promise<{
   const address = sdk.eth_get_address(config.apiKey);
   const client = new sdk.T3nClient({
     baseUrl,
+    // Our egress route to the testnet node routinely takes ~45s per request;
+    // the SDK's 30s default aborts the handshake. 240s gives the slow link
+    // room without changing any semantics.
+    timeout: 240_000,
     trustAnchor: await sdk.fetchTrustedManifest(config.environment, { baseUrl }),
     wasmComponent: await sdk.loadWasmComponent(),
     handlers: { EthSign: sdk.metamask_sign(address, undefined, config.apiKey) },

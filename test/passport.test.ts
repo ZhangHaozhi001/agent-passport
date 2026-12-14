@@ -348,3 +348,114 @@ describe("T3N adapter config (no network)", () => {
     );
   });
 });
+
+describe("verifyAccess — multi-record matching (order-independent)", () => {
+  const AUDITOR2 = "did:t3n:auditor-second";
+  const req2 = () => baseRequest({ trustedIssuers: [AUDITOR, AUDITOR2] });
+
+  async function grantValid(svc: PassportService) {
+    return svc.grantDelegation({
+      grantorDid: OWNER, granteeDid: AGENT, resource: RESOURCE, functions: [ACTION],
+    });
+  }
+
+  test("revoked attestation + valid attestation allows in both orders", async () => {
+    for (const revokedFirst of [true, false]) {
+      const svc = makeService();
+      await svc.registerAgent({ did: AGENT, name: "Research Agent 01", ownerDid: OWNER });
+      const issue = (issuerDid: string) =>
+        svc.issueAttestation({ capability: CAPABILITY, issuerDid, subjectDid: AGENT });
+      const first = await issue(revokedFirst ? AUDITOR : AUDITOR2);
+      const second = await issue(revokedFirst ? AUDITOR2 : AUDITOR);
+      await svc.revokeAttestation((revokedFirst ? first : second).id, AUDITOR);
+      await grantValid(svc);
+      const res = await svc.verifyAccess(req2());
+      assert.equal(res.allowed, true, `revokedFirst=${revokedFirst}: ${res.detail}`);
+      const validId = (revokedFirst ? second : first).id;
+      assert.ok(res.detail.includes(validId), "detail names the valid attestation used");
+    }
+  });
+
+  test("expired attestation + valid attestation allows in both orders", async () => {
+    for (const expiredFirst of [true, false]) {
+      const svc = makeService();
+      await svc.registerAgent({ did: AGENT, name: "Research Agent 01", ownerDid: OWNER });
+      const issue = (issuerDid: string, expiresAt?: string) =>
+        svc.issueAttestation({ capability: CAPABILITY, issuerDid, subjectDid: AGENT, expiresAt });
+      if (expiredFirst) {
+        await issue(AUDITOR, iso(-HOUR)); await issue(AUDITOR2);
+      } else {
+        await issue(AUDITOR2); await issue(AUDITOR, iso(-HOUR));
+      }
+      await grantValid(svc);
+      const res = await svc.verifyAccess(req2());
+      assert.equal(res.allowed, true, `expiredFirst=${expiredFirst}: ${res.detail}`);
+    }
+  });
+
+  test("revoked + expired attestations (no valid) deny revoked in both orders", async () => {
+    for (const revokedFirst of [true, false]) {
+      const svc = makeService();
+      await svc.registerAgent({ did: AGENT, name: "Research Agent 01", ownerDid: OWNER });
+      const issue = (issuerDid: string, expiresAt?: string) =>
+        svc.issueAttestation({ capability: CAPABILITY, issuerDid, subjectDid: AGENT, expiresAt });
+      let revoked;
+      if (revokedFirst) {
+        revoked = await issue(AUDITOR); await issue(AUDITOR2, iso(-HOUR));
+      } else {
+        await issue(AUDITOR2, iso(-HOUR)); revoked = await issue(AUDITOR);
+      }
+      await svc.revokeAttestation(revoked.id, AUDITOR);
+      const res = await svc.verifyAccess(req2());
+      assert.equal(res.reason, "attestation_revoked", `revokedFirst=${revokedFirst}`);
+    }
+  });
+
+  test("revoked delegation + valid delegation allows in both orders", async () => {
+    for (const revokedFirst of [true, false]) {
+      const svc = makeService();
+      await registerAndAttest(svc);
+      const first = await grantValid(svc);
+      const second = await grantValid(svc);
+      await svc.revokeDelegation((revokedFirst ? first : second).id, OWNER);
+      const res = await svc.verifyAccess(baseRequest());
+      assert.equal(res.allowed, true, `revokedFirst=${revokedFirst}: ${res.detail}`);
+      const validId = (revokedFirst ? second : first).id;
+      assert.ok(res.detail.includes(validId), "detail names the valid delegation used");
+    }
+  });
+
+  test("expired delegation + valid delegation allows in both orders", async () => {
+    for (const expiredFirst of [true, false]) {
+      const svc = makeService();
+      await registerAndAttest(svc);
+      const grant = (expiresAt?: string) =>
+        svc.grantDelegation({
+          grantorDid: OWNER, granteeDid: AGENT, resource: RESOURCE,
+          functions: [ACTION], expiresAt,
+        });
+      if (expiredFirst) { await grant(iso(-HOUR)); await grant(); }
+      else { await grant(); await grant(iso(-HOUR)); }
+      const res = await svc.verifyAccess(baseRequest());
+      assert.equal(res.allowed, true, `expiredFirst=${expiredFirst}: ${res.detail}`);
+    }
+  });
+
+  test("revoked + expired delegations (no valid) deny revoked in both orders", async () => {
+    for (const revokedFirst of [true, false]) {
+      const svc = makeService();
+      await registerAndAttest(svc);
+      const grant = (expiresAt?: string) =>
+        svc.grantDelegation({
+          grantorDid: OWNER, granteeDid: AGENT, resource: RESOURCE,
+          functions: [ACTION], expiresAt,
+        });
+      let revoked;
+      if (revokedFirst) { revoked = await grant(); await grant(iso(-HOUR)); }
+      else { await grant(iso(-HOUR)); revoked = await grant(); }
+      await svc.revokeDelegation(revoked.id, OWNER);
+      const res = await svc.verifyAccess(baseRequest());
+      assert.equal(res.reason, "delegation_revoked", `revokedFirst=${revokedFirst}`);
+    }
+  });
+});

@@ -134,11 +134,21 @@ export class PassportService {
         "missing_attestation",
         `No attestation for "${req.capability}" from a trusted issuer`,
       );
-    const attestation = attestations[0];
-    if (attestation.revokedAt)
-      return deny("attestation_revoked", `Attestation ${attestation.id} was revoked`);
-    if (isPast(attestation.expiresAt))
-      return deny("attestation_expired", `Attestation ${attestation.id} has expired`);
+    // Multi-record matching: any valid (non-revoked, non-expired) record
+    // satisfies the layer, regardless of storage order — revoking one
+    // issuer must not block an agent holding another trusted issuer's
+    // valid attestation. Only when no valid record exists do we deny,
+    // reporting revoked before expired.
+    const attestation = attestations.find((a) => !a.revokedAt && !isPast(a.expiresAt));
+    if (!attestation) {
+      const revoked = attestations.find((a) => a.revokedAt);
+      if (revoked)
+        return deny("attestation_revoked", `Attestation ${revoked.id} was revoked`);
+      return deny(
+        "attestation_expired",
+        `Attestation ${attestations[0].id} has expired`,
+      );
+    }
 
     const delegations = (
       await this.backend.listDelegations(req.agentDid, req.resource)
@@ -148,11 +158,19 @@ export class PassportService {
         "missing_delegation",
         `No delegation covering "${req.action}" on ${req.resource}`,
       );
-    const delegation = delegations[0];
-    if (delegation.revokedAt)
-      return deny("delegation_revoked", `Delegation ${delegation.id} was revoked`);
-    if (isPast(delegation.expiresAt))
-      return deny("delegation_expired", `Delegation ${delegation.id} has expired`);
+    // Same multi-record rule as attestations: any live grant covering the
+    // action satisfies the layer in either storage order; deny only when
+    // none is live, revoked before expired.
+    const delegation = delegations.find((g) => !g.revokedAt && !isPast(g.expiresAt));
+    if (!delegation) {
+      const revoked = delegations.find((g) => g.revokedAt);
+      if (revoked)
+        return deny("delegation_revoked", `Delegation ${revoked.id} was revoked`);
+      return deny(
+        "delegation_expired",
+        `Delegation ${delegations[0].id} has expired`,
+      );
+    }
 
     this.log(
       "access.verified",

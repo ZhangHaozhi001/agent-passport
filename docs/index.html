@@ -99,7 +99,7 @@
   <div class="pills">
     <span class="pill"><strong>Terminal 3</strong> Build+Scale Agent Micro Grant</span>
     <span class="pill live">● Interactive demo — runs the real gate logic in your browser</span>
-    <span class="pill">Backend today: <strong>InMemoryBackend</strong> (browser port) · T3N testnet wiring = milestone M2</span>
+    <span class="pill">Backend on this page: <strong>InMemoryBackend</strong> (browser port) · same story recorded live on T3N testnet 2026-12-14 (see repo evidence)</span>
   </div>
 </header>
 
@@ -196,8 +196,10 @@
   <p class="small"><code>verifyAccess</code> checks fail-closed in this order — <strong>identity → attestation →
      delegation</strong>; within a layer, <em>revoked</em> is reported before <em>expired</em>. An
      <code>expiresAt</code> in the past — or exactly equal to now — counts as expired; no
-     <code>expiresAt</code> means valid until revoked. Per layer, the <em>first</em> matching record is the
-     one evaluated (behaviour pinned by the M1 test suite; see <code>M1-REPORT.md</code>).</p>
+     <code>expiresAt</code> means valid until revoked. Per layer, <em>any</em> valid matching record
+     satisfies the check regardless of storage order (revoking one issuer does not block another
+     trusted issuer's valid record); the layer denies only when no valid record exists, reporting
+     revoked before expired.</p>
   <table class="codes">
     <thead><tr><th>Reason code</th><th>Meaning</th></tr></thead>
     <tbody>
@@ -213,23 +215,25 @@
 </section>
 
 <section class="card">
-  <h2>What changes in M2 — live T3N testnet <span class="zh">/ M2 里程碑：接真实测试网</span></h2>
+  <h2>M2 — live T3N testnet (recorded 2026-12-14) <span class="zh">/ M2 里程碑：接真实测试网</span></h2>
   <p class="small">This page runs a browser port of <code>PassportService</code> on an in-memory backend — the
      identical logic to <code>src/passport.ts</code> / <code>src/backend.ts</code>, and the same story the
-     27-test suite in <code>test/passport.test.ts</code> pins down. The service talks only to the
+     69-test suite (<code>test/passport.test.ts</code> + adapter + web-parity) pins down. The service talks only to the
      <code>PassportBackend</code> interface, so <strong>M2 swaps only the backend</strong>: <code>InMemoryBackend</code>
-     is replaced by <code>T3nBackend</code> (<code>src/t3n/adapter.ts</code>, <code>@terminal3/t3n-sdk</code> 5.31.0),
-     and this page then reads live testnet state instead of the in-browser store. The gate logic, the check
-     order and the reason codes do not change.</p>
+     is replaced by <code>T3nBackend</code> (<code>src/t3n/adapter.ts</code>, <code>@terminal3/t3n-sdk</code> 5.31.0).
+     That live story — allow, revoke delegation, deny, re-grant, revoke attestation, deny — was recorded on
+     the testnet on 2026-12-14 with asserted verdicts (evidence: <code>live-e2e-evidence.json</code> in the repo;
+     derived agent/auditor DIDs, single tenant, map ACLs still <code>all</code>). This page itself still reads
+     the in-browser store, not live testnet state. The gate logic, check order and reason codes do not change.</p>
   <table class="codes">
-    <thead><tr><th>Operation</th><th>T3N call (M2)</th></tr></thead>
+    <thead><tr><th>Operation</th><th>T3N call (M2, live-recorded)</th></tr></thead>
     <tbody>
       <tr><td>Register agent</td><td><code>client.authenticate()</code> → tenant DID, or <code>client.createAgent(orgDid, name)</code></td></tr>
-      <tr><td>Issue / revoke attestation</td><td><code>tenant.maps</code> — map <code>passport:attestations</code> (issuer-only writers); revocation = entry update with <code>revokedAt</code></td></tr>
+      <tr><td>Issue / revoke attestation</td><td><code>tenant.maps</code> — map <code>passport-attestations</code> (issuer-only writers are the design intent; maps currently created with writers/readers <code>all</code>, TODO(M2-live)); revocation = entry update with <code>revokedAt</code></td></tr>
       <tr><td>Grant delegation</td><td><code>client.updateMemberDelegation([grant])</code> — one grant per function</td></tr>
-      <tr><td>Revoke delegation</td><td><code>client.revokeMemberDelegationForOrg(orgTid)</code>, or an update removing the function rows</td></tr>
-      <tr><td>Verify access</td><td><code>client.getMemberDelegation()</code> + <code>discoverCheckDelegation()</code> + attestation map read</td></tr>
-      <tr><td>Audit trail</td><td><code>client.getAuditEvents()</code> / <code>client.getActivityLog()</code></td></tr>
+      <tr><td>Revoke delegation</td><td><code>client.removeMemberDelegationGrants([{grantee, contract_id}])</code> + a KV tombstone so the gate still reports <code>delegation_revoked</code></td></tr>
+      <tr><td>Verify access</td><td>identity + attestation map reads + <code>client.getMemberDelegation()</code>, checked by the same <code>PassportService.verifyAccess</code></td></tr>
+      <tr><td>Audit trail</td><td>service-side trail in the demo; node events via <code>client.getAuditEvents()</code> are projected in the adapter</td></tr>
     </tbody>
   </table>
 </section>
@@ -248,7 +252,7 @@
    Core port — DOM-free. A line-by-line browser port of src/backend.ts
    (InMemoryBackend) and src/passport.ts (PassportService). The TypeScript
    service is async only because the backend interface is promise-based;
-   semantics — including Map insertion order, first-match evaluation and
+   semantics — including Map insertion order, any-valid matching and
    every detail string — are identical.
    ════════════════════════════════════════════════════════════════════ */
 const nowISO = () => new Date().toISOString();
@@ -346,22 +350,31 @@ class PassportService {
     );
     if (attestations.length === 0)
       return deny("missing_attestation", `No attestation for "${req.capability}" from a trusted issuer`);
-    const attestation = attestations[0];
-    if (attestation.revokedAt)
-      return deny("attestation_revoked", `Attestation ${attestation.id} was revoked`);
-    if (isPast(attestation.expiresAt))
-      return deny("attestation_expired", `Attestation ${attestation.id} has expired`);
+    // Multi-record matching: any valid (non-revoked, non-expired) record
+    // satisfies the layer, regardless of storage order. Only when no
+    // valid record exists do we deny, revoked before expired.
+    const attestation = attestations.find((a) => !a.revokedAt && !isPast(a.expiresAt));
+    if (!attestation) {
+      const revoked = attestations.find((a) => a.revokedAt);
+      if (revoked)
+        return deny("attestation_revoked", `Attestation ${revoked.id} was revoked`);
+      return deny("attestation_expired", `Attestation ${attestations[0].id} has expired`);
+    }
 
     const delegations = this.backend.listDelegations(req.agentDid, req.resource).filter(
       (g) => g.functions.includes(req.action),
     );
     if (delegations.length === 0)
       return deny("missing_delegation", `No delegation covering "${req.action}" on ${req.resource}`);
-    const delegation = delegations[0];
-    if (delegation.revokedAt)
-      return deny("delegation_revoked", `Delegation ${delegation.id} was revoked`);
-    if (isPast(delegation.expiresAt))
-      return deny("delegation_expired", `Delegation ${delegation.id} has expired`);
+    // Same multi-record rule as attestations: any live grant covering
+    // the action satisfies the layer in either storage order.
+    const delegation = delegations.find((g) => !g.revokedAt && !isPast(g.expiresAt));
+    if (!delegation) {
+      const revoked = delegations.find((g) => g.revokedAt);
+      if (revoked)
+        return deny("delegation_revoked", `Delegation ${revoked.id} was revoked`);
+      return deny("delegation_expired", `Delegation ${delegations[0].id} has expired`);
+    }
 
     this.log("access.verified", req.agentDid, `Allowed "${req.action}" on ${req.resource} (capability "${req.capability}")`);
     return {

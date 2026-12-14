@@ -3,6 +3,16 @@
 **Built for the Terminal 3 Build+Scale Agent Micro Grant (DoraHacks).**
 Theme: agent governance · trust · security · privacy.
 
+> **Status (2026-12-14):** the browser demo runs on an in-memory backend;
+> the same asserted story has now been recorded end to end on the T3N
+> testnet (allow → deny `delegation_revoked` → deny
+> `attestation_revoked`; sanitised evidence in `live-e2e-evidence.json`).
+> Scope: derived format-valid agent/auditor DIDs (not node-minted org
+> agents), single tenant writing every record, map writer/reader ACLs
+> still `"all"` (TODO(M2-live)) — issuer separation is modelled, not
+> enforced. Traction and visibility evidence are currently zero; no win
+> probability is claimed.
+
 ## The problem
 
 AI agents are starting to act on our behalf — reading data, calling tools,
@@ -20,9 +30,9 @@ checks them together, fail-closed, at access time:
 | Layer | What it is | On T3N |
 |---|---|---|
 | **Identity** | A DID the agent authenticated with | `did:t3n:…` from `T3nClient.authenticate()`; org agents via `createAgent` |
-| **Attestations** | Capability claims ("can read data", "can initiate payments ≤ $X") issued by trusted third parties, revocable and expirable | Tenant KV maps (`tenant.maps`) with issuer-only writer ACLs |
+| **Attestations** | Capability claims ("can read data", "can initiate payments ≤ $X") issued by trusted third parties, revocable and expirable | Tenant KV maps (`tenant.maps`); issuer-only writer ACLs are the design intent — **not yet enforced on a live network** (adapter currently creates maps with writers/readers `all`, TODO(M2-live), see Status below) |
 | **Delegation** | A scoped grant from the resource owner to the agent: one resource, named functions only, revocable at any time | Member delegation — `updateMemberDelegation` / `getMemberDelegation` / `revokeMemberDelegationForOrg` |
-| **Audit** | Every registration, grant, revocation and gate decision, in order | `client.getAuditEvents()` / org activity log |
+| **Audit** | Every registration, grant, revocation and gate decision, in order | Service-side trail in the demo; node events projected via `client.getAuditEvents()` in the adapter (not yet live-verified) |
 
 **Verify flow:** `register → attest → delegate → verify → (revoke → verify fails)`.
 Revoking *either* the attestation *or* the delegation immediately closes
@@ -38,9 +48,13 @@ docs/index.html         GitHub Pages copy of web/index.html (keep in sync)
 src/types.ts            identity / attestation / delegation / verify / audit types
 src/passport.ts         PassportService — the core logic (framework-free)
 src/backend.ts          PassportBackend interface + InMemoryBackend (demo/tests)
-src/t3n/adapter.ts      live T3N mapping: the exact @terminal3/t3n-sdk call per operation
+src/t3n/adapter.ts      T3N SDK mapping (mock-tested + recorded live e2e): the @terminal3/t3n-sdk call per operation
+src/e2e.ts              asserted end-to-end story (e2e:memory / e2e:live)
+src/live-run.ts         live testnet runner + sanitised evidence checkpoints
 src/demo.ts             runnable end-to-end story (no network, no key needed)
-test/passport.test.ts   node:test suite — every verify branch, expiry edges, audit integrity
+test/                   node:test suites — every verify branch, expiry edges, audit
+                        integrity (passport.test.ts) + the T3N adapter mapping
+                        against a mock SDK (t3n-adapter.test.ts)
 ```
 
 ```
@@ -97,15 +111,38 @@ behind the same `PassportBackend` interface.
 ```bash
 npm install
 npm run demo        # register → attest → delegate → verify ✓ → revoke delegation → verify ✗ → revoke attestation → verify ✗
-npm test            # 46 tests: every verify branch, expiry edges, audit-trail integrity + the T3N adapter mapping (mock SDK)
+npm test            # 69 tests: every verify branch, expiry edges, multi-record order swaps, web/source same-input parity, audit-trail integrity + the T3N adapter mapping (mock SDK)
 npm run typecheck
 ```
 
 Live testnet mode (milestone M2): claim a free API key at
-https://www.terminal3.io/claim-page, copy `.env.example` to `.env`, and set
-`T3N_API_KEY`. Grant participants receive fully subsidised T3 credits.
+https://www.terminal3.io/claim-page and pass it via the environment only
+(never commit it; `.env.example` documents the variable names, nothing
+auto-loads a `.env` file):
 
-**M2 status — adapter pre-built (2026-11-19), awaiting the API key.**
+```bash
+T3N_API_KEY="<claimed key>" npm run e2e:live
+npm run e2e:memory   # same asserted story on the in-memory backend (not live evidence)
+```
+
+Grant participants receive fully subsidised T3 credits. On the live
+backend the delegation resource must be a canonical contract name
+(`z:<tenant-tid>:<tail>`) and the function WIT-style kebab-case
+(`records-read`) — the node rejects free-form strings such as
+`vault:customer-records` / `records.read` (live-run-7/8.log).
+
+**M2 status — adapter pre-built (2026-11-19); end-to-end live run recorded
+2026-12-14** (`live-e2e-evidence.json`, complete:true): register → attest →
+delegate (real member-delegation document) → verify ALLOW → revoke
+delegation → verify DENY `delegation_revoked` → re-grant → revoke
+attestation → verify DENY `attestation_revoked`, every verdict asserted.
+The path there is on record: DID format (live-run-2), org policy meta
+(live-run-3), node status fetch failures (live-run-4..6), contract-id
+format (live-run-7), function format (live-run-8), a slow-egress run
+killed after allow+deny (live-run-9), then the complete run
+(live-run-10). Still open: node-minted org agent identity, enforced
+issuer ACLs / map visibility confirmation, node-audit projection
+live check (probe is opt-in, `PROBES=1`).
 `T3nBackend` (`src/t3n/adapter.ts`) is fully implemented against the
 installed SDK 5.31.0 types and unit-tested against a mock SDK
 (`src/t3n/mock.ts`): identity + attestations live in tenant KV maps,
@@ -114,17 +151,18 @@ per function via `fanOutGrant`, revocation via
 `removeMemberDelegationGrants` + a KV tombstone so the gate still reports
 `delegation_revoked`), and the node audit trail is exposed via
 `getAuditEvents`. Core logic and the demo page are untouched — only the
-`PassportBackend` implementation is new. Once the key is claimed, the
-remaining hookup is three steps:
+`PassportBackend` implementation is new. The hookup is three steps:
 
 1. Set `T3N_API_KEY` (the key is the registered ETH wallet's private key;
    it is shown once — hand it over via the Secure Vault, never in chat).
 2. Call `createT3nSession(loadT3nConfig())` → `{ backend, sessionDid }`
    and pass `backend` to `new PassportService(backend)`.
-3. Run one live register→verify→revoke pass on testnet; on that first run
-   confirm the two items isolated as `TODO(M2-live)` in the adapter: the
-   map `visibility` string and tightening the map writer/reader ACLs from
-   `"all"`.
+3. Run one live register→verify→revoke pass on testnet (`npm run e2e:live`,
+   asserted allow → deny `delegation_revoked` → deny
+   `attestation_revoked`, optional sanitised evidence JSON via
+   `EVIDENCE_PATH`); confirm the two items isolated as `TODO(M2-live)` in
+   the adapter: the map `visibility` string and tightening the map
+   writer/reader ACLs from `"all"`.
 
 ## Why Terminal 3
 
@@ -139,8 +177,8 @@ before an agent touches customer data.
 Phase 1 (this repo state): design + verified core module + runnable demo +
 full unit-test suite for the verify gate (milestone M1) + hosted interactive
 demo (milestone M3, link above) + the T3N backend implemented and
-mock-tested (milestone M2 pre-build — only the live run waits on a claimed
-testnet API key); the pitch video follows the milestones in `PLAN.md`.
+mock-tested plus a recorded testnet end-to-end run (milestone M2;
+`live-e2e-evidence.json`, scope limits in the M2 status above); the pitch video follows the milestones in `PLAN.md`.
 Submission deadline: **2026-12-24 23:59 CST**.
 
 ## License

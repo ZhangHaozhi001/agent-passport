@@ -10,8 +10,10 @@
  * On T3N the mapping is:
  *  - identity     → tenant DID from T3nClient.authenticate(); org agents via
  *                   client.createAgent(orgDid, name)
- *  - attestations → tenant KV map entries (tenant.maps) with issuer-only
- *                   writers ACL; revocation = entry update
+ *  - attestations → tenant KV map entries (tenant.maps); issuer-only
+ *                   writers ACL is the design intent (maps currently
+ *                   created writers/readers "all", TODO(M2-live));
+ *                   revocation = entry update
  *  - delegation   → client.updateMemberDelegation / getMemberDelegation /
  *                   revokeMemberDelegationForOrg (SDK ≥ 5.22 vocabulary)
  *  - audit        → client.getAuditEvents() / getActivityLog()

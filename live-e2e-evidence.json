@@ -1,0 +1,182 @@
+{
+  "kind": "terminal3-agent-passport-live-e2e",
+  "complete": true,
+  "startedAt": "2026-12-13T23:55:34.672Z",
+  "updatedAt": "2026-12-13T23:57:28.956Z",
+  "environment": "testnet",
+  "sessionDid": "did:t3n:2a0f4c961b50ac12ec8d52e19ca3d5d149b87d00",
+  "agentDid": "did:t3n:0e7f206586b35321501cbdd242885b5c474dc583",
+  "auditorDid": "did:t3n:4873b4c331c46d042b7c8baafecb9e9d0fc3060d",
+  "resource": "z:2a0f4c961b50ac12ec8d52e19ca3d5d149b87d00:passport-vault",
+  "action": "records-read",
+  "steps": [
+    "register: agent did:t3n:0e7f206586b35321501cbdd242885b5c474dc583 (owner did:t3n:2a0f4c961b50ac12ec8d52e19ca3d5d149b87d00)",
+    "attest: attestation 94b475b6-a322-4d35-bed2-12e5fdebe6a2 by did:t3n:4873b4c331c46d042b7c8baafecb9e9d0fc3060d",
+    "delegate: grant 82a24a73-a11f-41d9-b4a7-935ae0a5e874 records-read on z:2a0f4c961b50ac12ec8d52e19ca3d5d149b87d00:passport-vault",
+    "verify-allow: Identity, attestation (94b475b6-a322-4d35-bed2-12e5fdebe6a2) and delegation (t3n:did:t3n:0e7f206586b35321501cbdd242885b5c474dc583:z:2a0f4c961b50ac12ec8d52e19ca3d5d149b87d00:passport-vault) all valid",
+    "revoke-delegation: grant 82a24a73-a11f-41d9-b4a7-935ae0a5e874",
+    "verify-deny-delegation: delegation_revoked: Delegation 82a24a73-a11f-41d9-b4a7-935ae0a5e874 was revoked",
+    "re-delegate: grant 9f3d2058-ff25-48a6-b613-5667de6eb1cf",
+    "revoke-attestation: attestation 94b475b6-a322-4d35-bed2-12e5fdebe6a2",
+    "verify-deny-attestation: attestation_revoked: Attestation 94b475b6-a322-4d35-bed2-12e5fdebe6a2 was revoked"
+  ],
+  "finishedAt": "2026-12-13T23:57:28.956Z",
+  "report": {
+    "mode": "live-testnet",
+    "ids": {
+      "ownerDid": "did:t3n:2a0f4c961b50ac12ec8d52e19ca3d5d149b87d00",
+      "auditorDid": "did:t3n:4873b4c331c46d042b7c8baafecb9e9d0fc3060d",
+      "agentDid": "did:t3n:0e7f206586b35321501cbdd242885b5c474dc583",
+      "resource": "z:2a0f4c961b50ac12ec8d52e19ca3d5d149b87d00:passport-vault",
+      "action": "records-read"
+    },
+    "steps": [
+      {
+        "step": "register",
+        "ok": true,
+        "detail": "agent did:t3n:0e7f206586b35321501cbdd242885b5c474dc583 (owner did:t3n:2a0f4c961b50ac12ec8d52e19ca3d5d149b87d00)",
+        "at": "2026-12-13T23:56:18.024Z"
+      },
+      {
+        "step": "attest",
+        "ok": true,
+        "detail": "attestation 94b475b6-a322-4d35-bed2-12e5fdebe6a2 by did:t3n:4873b4c331c46d042b7c8baafecb9e9d0fc3060d",
+        "at": "2026-12-13T23:56:24.083Z"
+      },
+      {
+        "step": "delegate",
+        "ok": true,
+        "detail": "grant 82a24a73-a11f-41d9-b4a7-935ae0a5e874 records-read on z:2a0f4c961b50ac12ec8d52e19ca3d5d149b87d00:passport-vault",
+        "at": "2026-12-13T23:56:36.185Z"
+      },
+      {
+        "step": "verify-allow",
+        "ok": true,
+        "detail": "Identity, attestation (94b475b6-a322-4d35-bed2-12e5fdebe6a2) and delegation (t3n:did:t3n:0e7f206586b35321501cbdd242885b5c474dc583:z:2a0f4c961b50ac12ec8d52e19ca3d5d149b87d00:passport-vault) all valid",
+        "at": "2026-12-13T23:56:48.240Z"
+      },
+      {
+        "step": "revoke-delegation",
+        "ok": true,
+        "detail": "grant 82a24a73-a11f-41d9-b4a7-935ae0a5e874",
+        "at": "2026-12-13T23:56:54.121Z"
+      },
+      {
+        "step": "verify-deny-delegation",
+        "ok": true,
+        "detail": "delegation_revoked: Delegation 82a24a73-a11f-41d9-b4a7-935ae0a5e874 was revoked",
+        "at": "2026-12-13T23:57:08.309Z"
+      },
+      {
+        "step": "re-delegate",
+        "ok": true,
+        "detail": "grant 9f3d2058-ff25-48a6-b613-5667de6eb1cf",
+        "at": "2026-12-13T23:57:16.637Z"
+      },
+      {
+        "step": "revoke-attestation",
+        "ok": true,
+        "detail": "attestation 94b475b6-a322-4d35-bed2-12e5fdebe6a2",
+        "at": "2026-12-13T23:57:22.953Z"
+      },
+      {
+        "step": "verify-deny-attestation",
+        "ok": true,
+        "detail": "attestation_revoked: Attestation 94b475b6-a322-4d35-bed2-12e5fdebe6a2 was revoked",
+        "at": "2026-12-13T23:57:28.956Z"
+      }
+    ],
+    "verdicts": {
+      "allow": {
+        "allowed": true,
+        "detail": "Identity, attestation (94b475b6-a322-4d35-bed2-12e5fdebe6a2) and delegation (t3n:did:t3n:0e7f206586b35321501cbdd242885b5c474dc583:z:2a0f4c961b50ac12ec8d52e19ca3d5d149b87d00:passport-vault) all valid",
+        "checkedAt": "2026-12-13T23:56:36.186Z"
+      },
+      "denyDelegation": {
+        "allowed": false,
+        "reason": "delegation_revoked",
+        "detail": "Delegation 82a24a73-a11f-41d9-b4a7-935ae0a5e874 was revoked",
+        "checkedAt": "2026-12-13T23:56:54.122Z"
+      },
+      "denyAttestation": {
+        "allowed": false,
+        "reason": "attestation_revoked",
+        "detail": "Attestation 94b475b6-a322-4d35-bed2-12e5fdebe6a2 was revoked",
+        "checkedAt": "2026-12-13T23:57:22.953Z"
+      }
+    },
+    "auditTrail": [
+      {
+        "seq": 1,
+        "at": "2026-12-13T23:56:18.024Z",
+        "kind": "agent.registered",
+        "actorDid": "did:t3n:2a0f4c961b50ac12ec8d52e19ca3d5d149b87d00",
+        "subjectDid": "did:t3n:0e7f206586b35321501cbdd242885b5c474dc583",
+        "detail": "Registered agent \"Research Agent 01\""
+      },
+      {
+        "seq": 2,
+        "at": "2026-12-13T23:56:24.083Z",
+        "kind": "attestation.issued",
+        "actorDid": "did:t3n:4873b4c331c46d042b7c8baafecb9e9d0fc3060d",
+        "subjectDid": "did:t3n:0e7f206586b35321501cbdd242885b5c474dc583",
+        "detail": "Attested capability \"data.read\""
+      },
+      {
+        "seq": 3,
+        "at": "2026-12-13T23:56:36.185Z",
+        "kind": "delegation.granted",
+        "actorDid": "did:t3n:2a0f4c961b50ac12ec8d52e19ca3d5d149b87d00",
+        "subjectDid": "did:t3n:0e7f206586b35321501cbdd242885b5c474dc583",
+        "detail": "Granted records-read on z:2a0f4c961b50ac12ec8d52e19ca3d5d149b87d00:passport-vault"
+      },
+      {
+        "seq": 4,
+        "at": "2026-12-13T23:56:48.240Z",
+        "kind": "access.verified",
+        "actorDid": "did:t3n:0e7f206586b35321501cbdd242885b5c474dc583",
+        "detail": "Allowed \"records-read\" on z:2a0f4c961b50ac12ec8d52e19ca3d5d149b87d00:passport-vault (capability \"data.read\")"
+      },
+      {
+        "seq": 5,
+        "at": "2026-12-13T23:56:54.121Z",
+        "kind": "delegation.revoked",
+        "actorDid": "did:t3n:2a0f4c961b50ac12ec8d52e19ca3d5d149b87d00",
+        "subjectDid": "did:t3n:0e7f206586b35321501cbdd242885b5c474dc583",
+        "detail": "Revoked delegation 82a24a73-a11f-41d9-b4a7-935ae0a5e874"
+      },
+      {
+        "seq": 6,
+        "at": "2026-12-13T23:57:08.309Z",
+        "kind": "access.denied",
+        "actorDid": "did:t3n:0e7f206586b35321501cbdd242885b5c474dc583",
+        "detail": "delegation_revoked: Delegation 82a24a73-a11f-41d9-b4a7-935ae0a5e874 was revoked"
+      },
+      {
+        "seq": 7,
+        "at": "2026-12-13T23:57:16.637Z",
+        "kind": "delegation.granted",
+        "actorDid": "did:t3n:2a0f4c961b50ac12ec8d52e19ca3d5d149b87d00",
+        "subjectDid": "did:t3n:0e7f206586b35321501cbdd242885b5c474dc583",
+        "detail": "Granted records-read on z:2a0f4c961b50ac12ec8d52e19ca3d5d149b87d00:passport-vault"
+      },
+      {
+        "seq": 8,
+        "at": "2026-12-13T23:57:22.953Z",
+        "kind": "attestation.revoked",
+        "actorDid": "did:t3n:4873b4c331c46d042b7c8baafecb9e9d0fc3060d",
+        "subjectDid": "did:t3n:0e7f206586b35321501cbdd242885b5c474dc583",
+        "detail": "Revoked attestation 94b475b6-a322-4d35-bed2-12e5fdebe6a2"
+      },
+      {
+        "seq": 9,
+        "at": "2026-12-13T23:57:28.956Z",
+        "kind": "access.denied",
+        "actorDid": "did:t3n:0e7f206586b35321501cbdd242885b5c474dc583",
+        "detail": "attestation_revoked: Attestation 94b475b6-a322-4d35-bed2-12e5fdebe6a2 was revoked"
+      }
+    ]
+  },
+  "probes": {},
+  "note": "Sanitised: no API key or secret material. Agent/auditor DIDs are format-valid derived ids, not node-minted org agents; single-tenant demo."
+}
