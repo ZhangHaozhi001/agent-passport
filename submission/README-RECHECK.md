@@ -1,5 +1,9 @@
 # README Recheck — Agent Trust Passport (2026-11-20)
 
+> SUPERSEDED snapshot (2026-11-20): test count is now 69/69 and the live
+> testnet e2e run landed 2026-12-14 — see README.md Status and
+> submission/PASTE-READY.md for current claims. Kept as dated history.
+
 提前活复检：把 `README.md` 的每条可核说法与仓库实况逐项对账（本机实跑）。
 
 ## 核查结果

@@ -5,9 +5,9 @@ Status: superseded by submission/PASTE-READY.md (2026-12-14) — field-by-field
 copy with exactly two FILLs (video URL, submission-day traction numbers) and
 status variant A (live end-to-end landed) / B (partial only). This file is
 kept as the long-form source; paste from PASTE-READY.md, not from here.
-Still open before submission: video, traction/visibility evidence, pushing
-local changes to the public repo, confirming the $1,800 USD split + prize
-payment method on the DoraHacks detail page.
+Still open before submission: video upload (fallback video is in the repo),
+traction/visibility evidence (currently zero), confirming the $1,800 USD
+split + prize payment method on the DoraHacks detail page.
 
 ---
 
